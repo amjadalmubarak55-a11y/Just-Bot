@@ -1,0 +1,16 @@
+{
+  "name": "special-staff-bot",
+  "version": "1.0.0",
+  "description": "JUST BOT (SPECIAL STAFF) Discord bot and dashboard control API",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js & node dashboard.js",
+    "bot": "node src/index.js",
+    "dashboard": "node dashboard.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0"
+  }
+}
