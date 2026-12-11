@@ -44,7 +44,10 @@ app.use((req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
   }
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,PATCH,DELETE,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization,X-Dashboard-Token");
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "Content-Type,Authorization,X-Dashboard-Token,X-Access-Code"
+  );
 
   if (req.method === "OPTIONS") {
     return res.status(204).end();
@@ -53,6 +56,10 @@ app.use((req, res, next) => {
 });
 
 function extractToken(req) {
+  const accessCode = req.headers["x-access-code"];
+  if (typeof accessCode === "string" && accessCode.trim()) {
+    return accessCode.trim();
+  }
   const headerToken = req.headers["x-dashboard-token"];
   if (typeof headerToken === "string" && headerToken.trim()) {
     return headerToken.trim();
@@ -141,6 +148,41 @@ app.get("/api/health", (req, res) => {
 // التحقق من رمز الدخول
 app.get("/api/auth/verify", requireAuth, (req, res) => {
   res.json({ ok: true, authenticated: true });
+});
+
+// معلومات البوت وحالة لوحة التحكم
+app.get("/api/bot-info", requireAuth, async (req, res) => {
+  try {
+    const botUser = await discordFetch("/users/@me").catch(() => null);
+    const guilds = await discordFetch("/users/@me/guilds").catch(() => []);
+    const dbCheck = db.prepare("SELECT 1 AS ok").get();
+
+    res.json({
+      ok: true,
+      service: "JUST BOT Dashboard API",
+      dbConnected: dbCheck?.ok === 1,
+      bot: botUser
+        ? {
+            id: botUser.id,
+            username: botUser.username,
+            discriminator: botUser.discriminator,
+            tag:
+              botUser.discriminator && botUser.discriminator !== "0"
+                ? `${botUser.username}#${botUser.discriminator}`
+                : botUser.username,
+            avatar: botUser.avatar
+              ? `https://cdn.discordapp.com/avatars/${botUser.id}/${botUser.avatar}.${
+                  botUser.avatar.startsWith("a_") ? "gif" : "png"
+                }?size=128`
+              : null
+          }
+        : null,
+      guildsCount: Array.isArray(guilds) ? guilds.length : 0,
+      roleShopItems: ROLE_SHOP_ITEMS
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
 });
 
 // جلب قائمة السيرفرات التي يتواجد فيها البوت
