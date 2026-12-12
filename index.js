@@ -469,10 +469,10 @@ async function syncSlashCommands(clientInstance) {
   try {
     if (process.env.GUILD_ID) {
       await rest.put(Routes.applicationGuildCommands(clientId, process.env.GUILD_ID), { body });
-      console.log(Synced ${body.length} guild slash commands to ${process.env.GUILD_ID}.);
+      console.log(`Synced ${body.length} guild slash commands to ${process.env.GUILD_ID}.`);
     } else {
       await rest.put(Routes.applicationCommands(clientId), { body });
-      console.log(Synced ${body.length} global slash commands.);
+      console.log(`Synced ${body.length} global slash commands.`);
     }
   } catch (err) {
     console.error("Failed to register slash commands:", err.message);
