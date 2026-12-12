@@ -39,9 +39,9 @@ async function sendTicketPanel(channel, bannerUrl) {
 }
 
 async function handleTicketInteraction(interaction, config = {}) {
-  const staffRoleId = config.staffRoleId || process.env.STAFF_ROLE_ID || null;
-  const categoryId  = config.ticketCategoryId || process.env.TICKET_CATEGORY_ID || null;
-  const bannerUrl   = config.ticketBannerUrl || process.env.TICKET_BANNER_URL || null;
+  const staffRoleId = config.staffRoleId || process.env.STAFF_ROLE_ID || "1580916236450009118";
+  const categoryId  = config.ticketCategoryId || process.env.TICKET_CATEGORY_ID || "1580908970699264151";
+  const bannerUrl   = config.ticketBannerUrl || process.env.TICKET_BANNER_URL || "https://cdn.discordapp.com/attachments/1580900248924979211/1581363725070241822/TICKET.gif?ex=6b1ed73c&is=6b1d85bc&hm=f94854369f8454635877b854638d9d0650f879a30f3a3b31c7fce07c920af711&";
 
   if (interaction.isStringSelectMenu() && interaction.customId === "open_ticket_select") {
     await interaction.deferReply({ ephemeral: true });

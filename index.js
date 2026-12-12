@@ -1,10 +1,4 @@
 ﻿const {
-const { sendTicketPanel, handleTicketInteraction } = require("./ticketSystem");
-const TICKET_CONFIG = {
-  staffRoleId: "1580916236450009118",
-  ticketCategoryId: "1580908970699264151",
-  ticketBannerUrl: "https://cdn.discordapp.com/attachments/1580900248924979211/1581363725070241822/TICKET.gif?ex=6b1ed73c&is=6b1d85bc&hm=f94854369f8454635877b854638d9d0650f879a30f3a3b31c7fce07c920af711&"
-};
   Client,
   GatewayIntentBits,
   Partials,
@@ -17,13 +11,15 @@ const TICKET_CONFIG = {
   ButtonStyle
 } = require("discord.js");
 const config = require("./config");
-const dbModule = require("./db");
 const { sendTicketPanel, handleTicketInteraction } = require("./ticketSystem");
 const TICKET_CONFIG = {
-  staffRoleId: "1580916236450009118",
-  ticketCategoryId: "1580908970699264151",
-  ticketBannerUrl: "https://cdn.discordapp.com/attachments/1580900248924979211/1581363725070241822/TICKET.gif?ex=6b1ed73c&is=6b1d85bc&hm=f94854369f8454635877b854638d9d0650f879a30f3a3b31c7fce07c920af711&"
+  staffRoleId: process.env.STAFF_ROLE_ID || "1580916236450009118",
+  ticketCategoryId: process.env.TICKET_CATEGORY_ID || "1580908970699264151",
+  ticketBannerUrl:
+    process.env.TICKET_BANNER_URL ||
+    "https://cdn.discordapp.com/attachments/1580900248924979211/1581363725070241822/TICKET.gif?ex=6b1ed73c&is=6b1d85bc&hm=f94854369f8454635877b854638d9d0650f879a30f3a3b31c7fce07c920af711&"
 };
+const dbModule = require("./db");
 
 // تشغيل الداشبورد والـ API المدمج إن كان موجوداً في الجذر
 try {
@@ -33,12 +29,6 @@ try {
 }
 
 const {
-const { sendTicketPanel, handleTicketInteraction } = require("./ticketSystem");
-const TICKET_CONFIG = {
-  staffRoleId: "1580916236450009118",
-  ticketCategoryId: "1580908970699264151",
-  ticketBannerUrl: "https://cdn.discordapp.com/attachments/1580900248924979211/1581363725070241822/TICKET.gif?ex=6b1ed73c&is=6b1d85bc&hm=f94854369f8454635877b854638d9d0650f879a30f3a3b31c7fce07c920af711&"
-};
   db,
   now,
   getConfig,
@@ -51,12 +41,6 @@ const TICKET_CONFIG = {
 } = dbModule;
 
 const ROLE_SHOP_ITEMS = [
-const { sendTicketPanel, handleTicketInteraction } = require("./ticketSystem");
-const TICKET_CONFIG = {
-  staffRoleId: "1580916236450009118",
-  ticketCategoryId: "1580908970699264151",
-  ticketBannerUrl: "https://cdn.discordapp.com/attachments/1580900248924979211/1581363725070241822/TICKET.gif?ex=6b1ed73c&is=6b1d85bc&hm=f94854369f8454635877b854638d9d0650f879a30f3a3b31c7fce07c920af711&"
-};
   { key: "vip", name: "VIP", roleId: "1580842661361881178", price: 15 },
   { key: "vip_plus", name: "VIP+", roleId: "1581008415122260009", price: 25 },
   { key: "vip_plus_plus", name: "VIP++", roleId: "1581009945099374622", price: 55 },
@@ -65,12 +49,6 @@ const TICKET_CONFIG = {
 ];
 
 const client = new Client({
-const { sendTicketPanel, handleTicketInteraction } = require("./ticketSystem");
-const TICKET_CONFIG = {
-  staffRoleId: "1580916236450009118",
-  ticketCategoryId: "1580908970699264151",
-  ticketBannerUrl: "https://cdn.discordapp.com/attachments/1580900248924979211/1581363725070241822/TICKET.gif?ex=6b1ed73c&is=6b1d85bc&hm=f94854369f8454635877b854638d9d0650f879a30f3a3b31c7fce07c920af711&"
-};
   intents: [
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers,
@@ -84,12 +62,6 @@ const TICKET_CONFIG = {
 
 // جلسات التقديم الجارية عبر الرسائل الخاصة: key = `${guildId}:${userId}`
 const activeDmApplications = new Map();
-const { sendTicketPanel, handleTicketInteraction } = require("./ticketSystem");
-const TICKET_CONFIG = {
-  staffRoleId: "1580916236450009118",
-  ticketCategoryId: "1580908970699264151",
-  ticketBannerUrl: "https://cdn.discordapp.com/attachments/1580900248924979211/1581363725070241822/TICKET.gif?ex=6b1ed73c&is=6b1d85bc&hm=f94854369f8454635877b854638d9d0650f879a30f3a3b31c7fce07c920af711&"
-};
 
 // التأكد من وجود جدول التقديمات إذا لم يكن موجوداً مسبقاً
 function ensureApplicationsTable() {
@@ -379,12 +351,6 @@ client.on("messageCreate", async (message) => {
 
 // تعريف جميع أوامر السلاش المدمجة في JUST BOT
 const slashCommands = [
-const { sendTicketPanel, handleTicketInteraction } = require("./ticketSystem");
-const TICKET_CONFIG = {
-  staffRoleId: "1580916236450009118",
-  ticketCategoryId: "1580908970699264151",
-  ticketBannerUrl: "https://cdn.discordapp.com/attachments/1580900248924979211/1581363725070241822/TICKET.gif?ex=6b1ed73c&is=6b1d85bc&hm=f94854369f8454635877b854638d9d0650f879a30f3a3b31c7fce07c920af711&"
-};
   new SlashCommandBuilder()
     .setName("apply")
     .setDescription("بدء التقديم على الإدارة عبر الرسائل الخاصة (DM)"),
@@ -478,7 +444,10 @@ const TICKET_CONFIG = {
 
   new SlashCommandBuilder()
     .setName("voice")
-    .setDescription("إرسال لوحة التحكم بالرومات الصوتية المؤقتة (TempVoice)")
+    .setDescription("إرسال لوحة التحكم بالرومات الصوتية المؤقتة (TempVoice)"),
+  new SlashCommandBuilder()
+    .setName("ticket-panel")
+    .setDescription("إرسال لوحة فتح التذاكر")
 ];
 
 async function syncSlashCommands(clientInstance) {
@@ -498,12 +467,12 @@ async function syncSlashCommands(clientInstance) {
   const body = slashCommands.map((c) => c.toJSON());
 
   try {
-    await rest.put(Routes.applicationCommands(clientId), { body });
-    console.log(`Synced ${body.length} global slash commands.`);
-
     if (process.env.GUILD_ID) {
       await rest.put(Routes.applicationGuildCommands(clientId, process.env.GUILD_ID), { body });
-      console.log(`Synced ${body.length} guild slash commands to ${process.env.GUILD_ID}.`);
+      console.log(Synced ${body.length} guild slash commands to ${process.env.GUILD_ID}.);
+    } else {
+      await rest.put(Routes.applicationCommands(clientId), { body });
+      console.log(Synced ${body.length} global slash commands.);
     }
   } catch (err) {
     console.error("Failed to register slash commands:", err.message);
@@ -518,9 +487,10 @@ client.once("ready", async () => {
 
 client.on("interactionCreate", async (interaction) => {
   try {
-    // 1. أوامر السلاش
-        const handledTicket = await handleTicketInteraction(interaction, TICKET_CONFIG);
+    
+    const handledTicket = await handleTicketInteraction(interaction, TICKET_CONFIG);
     if (handledTicket) return;
+// 1. أوامر السلاش
 if (interaction.isChatInputCommand()) {
       const { commandName } = interaction;
 
@@ -950,12 +920,6 @@ if (interaction.isChatInputCommand()) {
 });
 
 const botToken = process.env.DISCORD_TOKEN || config.token;
-const { sendTicketPanel, handleTicketInteraction } = require("./ticketSystem");
-const TICKET_CONFIG = {
-  staffRoleId: "1580916236450009118",
-  ticketCategoryId: "1580908970699264151",
-  ticketBannerUrl: "https://cdn.discordapp.com/attachments/1580900248924979211/1581363725070241822/TICKET.gif?ex=6b1ed73c&is=6b1d85bc&hm=f94854369f8454635877b854638d9d0650f879a30f3a3b31c7fce07c920af711&"
-};
 if (!botToken) {
   console.error("DISCORD_TOKEN is missing!");
 } else {
