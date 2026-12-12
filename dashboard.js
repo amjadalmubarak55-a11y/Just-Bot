@@ -15,7 +15,7 @@ const {
 } = require("./src/db");
 
 const app = express();
-const PORT = Number.parseInt(process.env.PORT || process.env.SERVER_PORT || "10000", 10);
+const PORT = Number.parseInt(process.env.PORT || process.env.SERVER_PORT || "8080", 10);
 const DISCORD_API = "https://discord.com/api/v10";
 
 const ROLE_SHOP_ITEMS = [
@@ -132,6 +132,272 @@ async function discordFetch(endpoint, options = {}) {
 
   return data;
 }
+
+// صفحة الويب لإرسال لوحة التذاكر مباشرة من الموقع
+app.get("/", (req, res) => {
+  res.type("html").send(`<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JUST BOT — لوحة إرسال التذاكر</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #09090b;
+      color: #f4f4f5;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+    }
+    .card {
+      width: 100%;
+      max-width: 680px;
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 14px;
+      padding: 22px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.3rem; color: #c084fc; }
+    p.sub { margin: 0 0 18px; color: #a1a1aa; font-size: 0.92rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 0.85rem; margin-bottom: 6px; color: #d4d4d8; }
+    input, select, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      background: #09090b;
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: #fafafa;
+      font-size: 0.92rem;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #a855f7; }
+    .preview {
+      background: #111214;
+      border-right: 4px solid #a855f7;
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 14px;
+      font-size: 0.88rem;
+    }
+    .preview img { max-width: 100%; border-radius: 8px; margin-top: 8px; display: block; }
+    .actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+    button {
+      background: linear-gradient(135deg, #9333ea, #6366f1);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 20px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎫 إرسال وإدارة لوحة التذاكر</h1>
+    <p class="sub">أرسل لوحة فتح التذاكر مباشرة إلى أي روم مع خيارات المنشن وتخصيص البانر.</p>
+    <div class="grid">
+      <div class="full">
+        <label>رمز الدخول (DASHBOARD_TOKEN)</label>
+        <input id="tpToken" type="password" placeholder="أدخل رمز لوحة التحكم" oninput="saveToken()" />
+      </div>
+      <div>
+        <label>آيدي الروم (Channel ID) *</label>
+        <input id="tpChannelId" type="text" placeholder="مثال: 1580900248924979211" />
+      </div>
+      <div>
+        <label>نوع المنشن</label>
+        <select id="tpMentionType" onchange="toggleRoleInput(); updatePreview();">
+          <option value="none">بدون منشن</option>
+          <option value="everyone">@everyone</option>
+          <option value="here">@here</option>
+          <option value="role">منشن رتبة محددة (Role ID)</option>
+        </select>
+      </div>
+      <div class="full" id="tpRoleWrap" style="display:none;">
+        <label>آيدي الرتبة للمنشن (Role ID)</label>
+        <input id="tpMentionRoleId" type="text" placeholder="ضع آيدي الرتبة هنا" oninput="updatePreview()" />
+      </div>
+      <div class="full">
+        <label>رسالة إضافية قبل اللوحة (اختياري)</label>
+        <textarea id="tpCustomMessage" rows="2" placeholder="مثال: لفتح تذكرة دعم فني اختر القسم المناسب بالأسفل 👇" oninput="updatePreview()"></textarea>
+      </div>
+      <div class="full">
+        <label>رابط صورة البانر (Banner URL)</label>
+        <input id="tpBannerUrl" type="url" value="https://cdn.discordapp.com/attachments/1580900248924979211/1581363725070241822/TICKET.gif" oninput="updatePreview()" />
+      </div>
+    </div>
+    <div class="preview">
+      <strong style="color:#c084fc;">معاينة قبل الإرسال:</strong>
+      <div id="tpPreviewText" style="margin-top:6px; white-space:pre-line; color:#e4e4e7;">سيتم إرسال لوحة التذاكر مباشرة بدون رسالة إضافية.</div>
+      <img id="tpPreviewImg" src="https://cdn.discordapp.com/attachments/1580900248924979211/1581363725070241822/TICKET.gif" alt="Ticket Banner" />
+    </div>
+    <div class="actions">
+      <button id="tpSendBtn" onclick="sendPanel()">🚀 إرسال لوحة التذاكر</button>
+      <span id="tpStatus"></span>
+    </div>
+  </div>
+  <script>
+    const savedToken = sessionStorage.getItem("just_dash_token") || "";
+    if (savedToken) document.getElementById("tpToken").value = savedToken;
+    function saveToken() {
+      sessionStorage.setItem("just_dash_token", document.getElementById("tpToken").value.trim());
+    }
+    function toggleRoleInput() {
+      const t = document.getElementById("tpMentionType").value;
+      document.getElementById("tpRoleWrap").style.display = t === "role" ? "block" : "none";
+    }
+    function updatePreview() {
+      const t = document.getElementById("tpMentionType").value;
+      const r = document.getElementById("tpMentionRoleId").value.trim();
+      const m = document.getElementById("tpCustomMessage").value.trim();
+      const b = document.getElementById("tpBannerUrl").value.trim();
+      let mention = "";
+      if (t === "everyone") mention = "@everyone";
+      else if (t === "here") mention = "@here";
+      else if (t === "role" && r) mention = "<@&" + r + ">";
+      const combined = [mention, m].filter(Boolean).join("\\n");
+      document.getElementById("tpPreviewText").textContent = combined || "سيتم إرسال لوحة التذاكر مباشرة بدون رسالة إضافية.";
+      const img = document.getElementById("tpPreviewImg");
+      if (b) { img.src = b; img.style.display = "block"; } else { img.style.display = "none"; }
+    }
+    async function sendPanel() {
+      const btn = document.getElementById("tpSendBtn");
+      const status = document.getElementById("tpStatus");
+      const token = document.getElementById("tpToken").value.trim();
+      const payload = {
+        channelId: document.getElementById("tpChannelId").value.trim(),
+        mentionType: document.getElementById("tpMentionType").value,
+        mentionRoleId: document.getElementById("tpMentionRoleId").value.trim(),
+        customMessage: document.getElementById("tpCustomMessage").value.trim(),
+        bannerUrl: document.getElementById("tpBannerUrl").value.trim()
+      };
+      if (!payload.channelId) {
+        status.style.color = "#f87171";
+        status.textContent = "❌ اكتب آيدي الروم أولاً.";
+        return;
+      }
+      btn.disabled = true;
+      status.style.color = "#a1a1aa";
+      status.textContent = "⏳ جاري الإرسال...";
+      try {
+        const res = await fetch("/api/ticket-panel", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Dashboard-Token": token
+          },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.ok) {
+          status.style.color = "#4ade80";
+          status.textContent = "✅ " + data.message;
+        } else {
+          status.style.color = "#f87171";
+          status.textContent = "❌ " + (data.error || "فشل الإرسال");
+        }
+      } catch {
+        status.style.color = "#f87171";
+        status.textContent = "❌ تعذر الاتصال بالسيرفر.";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>`);
+});
+
+// إرسال لوحة التذاكر من الموقع مع دعم المنشن والرسالة الإضافية والبانر
+app.post("/api/ticket-panel", requireAuth, async (req, res) => {
+  try {
+    const runtime = globalThis.justBotRuntime;
+    if (!runtime?.client || !runtime?.sendTicketPanel) {
+      return res.status(503).json({
+        ok: false,
+        error: "البوت غير متصل أو لم يجهز بعد لإرسال لوحة التذاكر."
+      });
+    }
+
+    const { channelId, mentionType, mentionRoleId, customMessage, bannerUrl } = req.body || {};
+    const cleanChannelId = String(channelId || "").trim();
+
+    if (!cleanChannelId) {
+      return res.status(400).json({
+        ok: false,
+        error: "يرجى إدخال آيدي الروم (Channel ID)."
+      });
+    }
+
+    const channel = await runtime.client.channels.fetch(cleanChannelId).catch(() => null);
+    if (!channel || !channel.isTextBased()) {
+      return res.status(404).json({
+        ok: false,
+        error: "الروم غير موجود أو لا يدعم إرسال الرسائل النصية."
+      });
+    }
+
+    let mentionText = "";
+    if (mentionType === "everyone") {
+      mentionText = "@everyone";
+    } else if (mentionType === "here") {
+      mentionText = "@here";
+    } else if (mentionType === "role") {
+      const cleanRoleId = String(mentionRoleId || "").trim();
+      if (!cleanRoleId) {
+        return res.status(400).json({
+          ok: false,
+          error: "يرجى إدخال آيدي الرتبة (Role ID) عند اختيار منشن رتبة."
+        });
+      }
+      mentionText = `<@&${cleanRoleId}>`;
+    }
+
+    const extraContent = [mentionText, String(customMessage || "").trim()]
+      .filter(Boolean)
+      .join("\n");
+
+    if (extraContent) {
+      await channel.send({
+        content: extraContent,
+        allowedMentions: { parse: ["everyone", "roles", "users"] }
+      });
+    }
+
+    const finalBannerUrl =
+      String(bannerUrl || "").trim() || runtime.ticketConfig?.ticketBannerUrl || "";
+
+    await runtime.sendTicketPanel(channel, finalBannerUrl);
+
+    if (channel.guildId && typeof audit === "function") {
+      audit(
+        channel.guildId,
+        "DASHBOARD",
+        null,
+        "TICKET_PANEL_SEND",
+        `channel=${cleanChannelId} mention=${mentionType || "none"}`
+      );
+    }
+
+    return res.json({
+      ok: true,
+      message: `تم إرسال لوحة التذاكر إلى #${channel.name || channel.id} بنجاح.`
+    });
+  } catch (err) {
+    console.error("Dashboard /api/ticket-panel error:", err);
+    return res.status(500).json({
+      ok: false,
+      error: err?.message || "حدث خطأ غير متوقع أثناء إرسال لوحة التذاكر."
+    });
+  }
+});
 
 // فحص صحة الخادم
 app.get("/api/health", (req, res) => {
@@ -770,6 +1036,12 @@ app.post("/api/send-role-shop-panel", requireAuth, async (req, res) => {
   }
 });
 
-app.listen(PORT, "0.0.0.0", () => {
+const server = app.listen(PORT, "0.0.0.0", () => {
   console.log(`Dashboard API running on 0.0.0.0:${PORT}`);
 });
+if (typeof server !== 'undefined' && server && server.on) { server.on('error', (err) => { if (err.code === 'EADDRINUSE') console.error('Port already in use, skipping duplicate listen:', err.port || ''); else console.error(err); }); }
+```[cite: 3]
+
+### ملاحظة سريعة
+* تأكد من وجود `DASHBOARD_TOKEN` في متغيرات البيئة على Render، لأن مسار `POST /api/ticket-panel` محمي بـ `requireAuth` (والواجهة في `/` تحفظ الرمز في `sessionStorage` وترسله في هيدر `X-Dashboard-Token`)[cite: 3].
+* ارفع `dashboard.js` المحدّث إلى مستودع GitHub (`Just-Bot`) مع `src/index.js` المحدّث ليقوم Render بإعادة النشر وتشغيل البوت والداشبورد معاً.
