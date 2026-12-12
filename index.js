@@ -471,9 +471,7 @@ async function syncSlashCommands(clientInstance) {
       await rest.put(Routes.applicationGuildCommands(clientId, process.env.GUILD_ID), { body });
       console.log(`Synced ${body.length} guild slash commands to ${process.env.GUILD_ID}.`);
     } else {
-      await rest.put(Routes.applicationCommands(clientId), { body });
-      console.log(`Synced ${body.length} global slash commands.`);
-    }
+      }
   } catch (err) {
     console.error("Failed to register slash commands:", err.message);
   }
@@ -487,7 +485,7 @@ client.once("ready", async () => {
 
 client.on("interactionCreate", async (interaction) => {
   try {
-    
+
     const handledTicket = await handleTicketInteraction(interaction, TICKET_CONFIG);
     if (handledTicket) return;
 // 1. أوامر السلاش
@@ -761,6 +759,13 @@ if (interaction.isChatInputCommand()) {
           ]
         });
       }
+      if (commandName === "ticket-panel") {
+        if (!interaction.guild) {
+          return interaction.reply({ content: "هذا الأمر يعمل داخل السيرفرات فقط.", ephemeral: true });
+        }
+        await sendTicketPanel(interaction.channel, TICKET_CONFIG.ticketBannerUrl);
+        return interaction.reply({ content: "✅ تم إرسال لوحة التذاكر.", ephemeral: true });
+      }
       return;
     }
 
@@ -924,9 +929,4 @@ if (!botToken) {
   console.error("DISCORD_TOKEN is missing!");
 } else {
   client.login(botToken);
-}
-// أمر إرسال لوحة التذاكر
-if (interaction.isChatInputCommand() && interaction.commandName === "ticket-panel") {
-  await sendTicketPanel(interaction.channel, TICKET_CONFIG.ticketBannerUrl);
-  return interaction.reply({ content: "✅ تم إرسال لوحة التذاكر.", ephemeral: true });
 }
