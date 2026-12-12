@@ -133,17 +133,9 @@ async function discordFetch(endpoint, options = {}) {
   return data;
 }
 
-// إرسال لوحة التذاكر من الموقع مع دعم المنشن والرسالة الإضافية والبانر
+// إرسال لوحة التذاكر من الموقع عبر Discord API مباشرة مع دعم المنشن والرسالة الإضافية والبانر
 app.post("/api/ticket-panel", requireAuth, async (req, res) => {
   try {
-    const runtime = globalThis.justBotRuntime;
-    if (!runtime?.client || !runtime?.sendTicketPanel) {
-      return res.status(503).json({
-        ok: false,
-        error: "البوت غير متصل أو لم يجهز بعد لإرسال لوحة التذاكر."
-      });
-    }
-
     const { channelId, mentionType, mentionRoleId, customMessage, bannerUrl } = req.body || {};
     const cleanChannelId = String(channelId || "").trim();
 
@@ -151,14 +143,6 @@ app.post("/api/ticket-panel", requireAuth, async (req, res) => {
       return res.status(400).json({
         ok: false,
         error: "يرجى إدخال آيدي الروم (Channel ID)."
-      });
-    }
-
-    const channel = await runtime.client.channels.fetch(cleanChannelId).catch(() => null);
-    if (!channel || !channel.isTextBased()) {
-      return res.status(404).json({
-        ok: false,
-        error: "الروم غير موجود أو لا يدعم إرسال الرسائل النصية."
       });
     }
 
@@ -183,36 +167,58 @@ app.post("/api/ticket-panel", requireAuth, async (req, res) => {
       .join("\n");
 
     if (extraContent) {
-      await channel.send({
-        content: extraContent,
-        allowedMentions: { parse: ["everyone", "roles", "users"] }
+      await discordFetch(`/channels/${cleanChannelId}/messages`, {
+        method: "POST",
+        body: JSON.stringify({
+          content: extraContent,
+          allowed_mentions: { parse: ["everyone", "roles", "users"] }
+        })
       });
     }
 
     const finalBannerUrl =
-      String(bannerUrl || "").trim() || runtime.ticketConfig?.ticketBannerUrl || "";
+      String(bannerUrl || "").trim() ||
+      process.env.TICKET_BANNER_URL ||
+      "https://cdn.discordapp.com/attachments/1580900248924979211/1581363725070241822/TICKET.gif?ex=6b1ed73c&is=6b1d85bc&hm=f94854369f8454635877b854638d9d0650f879a30f3a3b31c7fce07c920af711&";
 
-    await runtime.sendTicketPanel(channel, finalBannerUrl);
+    const panelPayload = {
+      embeds: [
+        {
+          title: "🎫 نظام التذاكر | Ticket System",
+          description: "اضغط على الزر بالأسفل لفتح تذكرة جديدة والتواصل مع فريق الإدارة.",
+          color: 0xa855f7,
+          ...(finalBannerUrl ? { image: { url: finalBannerUrl } } : {})
+        }
+      ],
+      components: [
+        {
+          type: 1,
+          components: [
+            {
+              type: 2,
+              custom_id: "open_ticket_btn",
+              label: "فتح تذكرة",
+              style: 1
+            }
+          ]
+        }
+      ]
+    };
 
-    if (channel.guildId && typeof audit === "function") {
-      audit(
-        channel.guildId,
-        "DASHBOARD",
-        null,
-        "TICKET_PANEL_SEND",
-        `channel=${cleanChannelId} mention=${mentionType || "none"}`
-      );
-    }
+    await discordFetch(`/channels/${cleanChannelId}/messages`, {
+      method: "POST",
+      body: JSON.stringify(panelPayload)
+    });
 
     return res.json({
       ok: true,
-      message: `تم إرسال لوحة التذاكر إلى #${channel.name || channel.id} بنجاح.`
+      message: "تم إرسال لوحة التذاكر بنجاح."
     });
   } catch (err) {
     console.error("Dashboard /api/ticket-panel error:", err);
     return res.status(500).json({
       ok: false,
-      error: err?.message || "حدث خطأ غير متوقع أثناء إرسال لوحة التذاكر."
+      error: err?.message || "حدث خطأ أثناء إرسال لوحة التذاكر."
     });
   }
 });
@@ -857,4 +863,9 @@ app.post("/api/send-role-shop-panel", requireAuth, async (req, res) => {
 const server = app.listen(PORT, "0.0.0.0", () => {
   console.log(`Dashboard API running on 0.0.0.0:${PORT}`);
 });
-if (typeof server !== 'undefined' && server && server.on) { server.on('error', (err) => { if (err.code === 'EADDRINUSE') console.error('Port already in use, skipping duplicate listen:', err.port || ''); else console.error(err); }); }
+if (typeof server !== 'undefined' && server && server.on) {
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') console.error('Port already in use, skipping duplicate listen:', err.port || '');
+    else console.error(err);
+  });
+}
