@@ -759,16 +759,14 @@ if (interaction.isChatInputCommand()) {
           ]
         });
       }
-      if (commandName === "ticket-panel") {
-        if (!interaction.guild) {
-          return interaction.reply({ content: "هذا الأمر يعمل داخل السيرفرات فقط.", ephemeral: true });
-        }
-        await sendTicketPanel(interaction.channel, TICKET_CONFIG.ticketBannerUrl);
-        return interaction.reply({ content: "✅ تم إرسال لوحة التذاكر.", ephemeral: true });
-      }
-      return;
-    }
-
+if (commandName === "ticket-panel") {
+  if (!interaction.guild) {
+    return interaction.reply({ content: "هذا الأمر يعمل داخل السيرفرات فقط.", ephemeral: true });
+  }
+  await sendTicketPanel(interaction.channel, TICKET_CONFIG.ticketBannerUrl);
+  return interaction.reply({ content: "✅ تم إرسال لوحة التذاكر.", ephemeral: true });
+}
+   
     // 2. الأزرار التفاعلية
     if (interaction.isButton()) {
       const id = interaction.customId;
